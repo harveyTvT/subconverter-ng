@@ -151,7 +151,7 @@ type Diagnostics struct {
 	Deprecated        int      // nodes removed by filter-deprecated (&fdn=true)
 	Filtered          int      // nodes removed by include/exclude remarks filters
 	ExcludedProtocols int      // nodes removed by protocol exclusion (&exclude_protocol=...)
-	CountryGroups     int      // per-country groups added from ipinfo.io lookups
+	CountryGroups     int      // unused; country lookup no longer adds proxy groups
 
 	// ContentType is the HTTP Content-Type the rendered output should be served
 	// with (varies by target: YAML for clash, JSON for sing-box, etc.).
@@ -198,7 +198,7 @@ func Run(ctx context.Context, f Fetcher, req Request) ([]byte, *Diagnostics, err
 		if req.Gen.GroupByCountry {
 			// Provider mode never parses the subscription, so the server cannot
 			// know which country those nodes are in.
-			slog.Info("country grouping skipped: provider mode does not see subscription nodes")
+			slog.Info("country naming skipped: provider mode does not see subscription nodes")
 			req.Gen.GroupByCountry = false
 		}
 		if name != "clash" {
@@ -444,9 +444,10 @@ func skippedHint(skipped []string) string {
 	return ""
 }
 
-// groupByCountry reports whether this conversion should query ipinfo.io.
-// Provider mode clears the flag before render. list= and sing-box templates do
-// not emit these groups, and v2ray/ssd have no proxy groups to put them in.
+// groupByCountry reports whether this conversion should query ipinfo.io and
+// stamp an ACL4SSR region word onto each node name. Provider mode clears the
+// flag before render. list= and sing-box templates do not run external proxy
+// groups, and v2ray/ssd have no ACL4SSR groups to match.
 func groupByCountry(name string, req Request) bool {
 	if !req.Gen.GroupByCountry || req.Template != "" || req.Gen.ListOnly {
 		return false

@@ -71,8 +71,9 @@ type Config struct {
 	// the request fails instead of silently falling back to an empty config.
 	DefaultConfigURL string `yaml:"default_config_url"`
 
-	// GroupByCountry looks up each node's server on ipinfo.io and adds one
-	// proxy group per country. &country= overrides it per request.
+	// GroupByCountry looks up each node's server on ipinfo.io and writes an
+	// ACL4SSR region word into the node name. It does not add proxy groups.
+	// &country= overrides it per request.
 	GroupByCountry bool `yaml:"group_by_country"`
 
 	// IPInfoToken is an optional ipinfo.io API token. Empty uses the
@@ -96,8 +97,8 @@ func Default() *Config {
 			Prepend: true,
 			Enabled: true,
 		},
-		// Country groups are on unless a config file or &country=false turns
-		// them off. Lookups that fail still produce a config.
+		// Country naming is on unless a config file or &country=false turns
+		// it off. Lookups that fail still produce a config.
 		GroupByCountry: true,
 	}
 }

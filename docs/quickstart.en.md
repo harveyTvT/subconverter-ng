@@ -55,7 +55,7 @@ Common flags:
 | `--ua` | Custom User-Agent |
 | `--sort` `--udp` `--tfo` `--scv` | Node-processing toggles |
 | `--dedup` | Remove duplicate nodes |
-| `--country` | Group nodes by country via ipinfo.io (on by default; `--country=false` disables it) |
+| `--country` | Add an ipinfo.io country word to each node name (on by default; `--country=false` disables it) |
 | `--fdn` | Filter out nodes Clash.Meta doesn't support |
 | `--list` | Output the node list only |
 | `--append-type` | Prefix node names with `[type]` |

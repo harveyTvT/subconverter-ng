@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync/atomic"
 	"testing"
 
@@ -62,33 +63,26 @@ func TestRun_CountryGroupsFromIPInfo(t *testing.T) {
 	if hits.Load() != 1 {
 		t.Fatalf("ipinfo requests = %d, want 1 batch", hits.Load())
 	}
-	if diag.CountryGroups != 2 {
-		t.Errorf("CountryGroups = %d, want 2", diag.CountryGroups)
+	if diag.CountryGroups != 0 {
+		t.Errorf("CountryGroups = %d, want 0", diag.CountryGroups)
+	}
+	text := string(out)
+	if strings.Contains(text, "国家选择") {
+		t.Fatalf("country lookup changed groups or the default rule:\n%s", text)
 	}
 	var doc struct {
-		ProxyGroups []struct {
-			Name    string   `yaml:"name"`
-			Proxies []string `yaml:"proxies"`
-		} `yaml:"proxy-groups"`
-		Rules []string `yaml:"rules"`
+		Proxies []struct {
+			Name string `yaml:"name"`
+		} `yaml:"proxies"`
 	}
 	if err := yaml.Unmarshal(out, &doc); err != nil {
 		t.Fatalf("yaml: %v\n%s", err, out)
 	}
-	if len(doc.ProxyGroups) < 3 || doc.ProxyGroups[0].Name != "🌍 国家选择" {
-		t.Fatalf("groups = %+v", doc.ProxyGroups)
+	names := map[string]bool{}
+	for _, p := range doc.Proxies {
+		names[p.Name] = true
 	}
-	found := map[string][]string{}
-	for _, g := range doc.ProxyGroups {
-		found[g.Name] = g.Proxies
-	}
-	if got := found["🇺🇸 美国"]; len(got) != 1 || got[0] != "美国 alpha" {
-		t.Errorf("US group = %v", got)
-	}
-	if got := found["🇯🇵 日本"]; len(got) != 1 || got[0] != "日本 beta" {
-		t.Errorf("JP group = %v", got)
-	}
-	if len(doc.Rules) != 1 || doc.Rules[0] != "MATCH,🌍 国家选择" {
-		t.Errorf("rules = %v", doc.Rules)
+	if !names["美国 alpha"] || !names["日本 beta"] {
+		t.Errorf("proxies = %+v, want country words on the node names", doc.Proxies)
 	}
 }

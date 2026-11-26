@@ -55,7 +55,7 @@ subconverter-ng convert \
 | `--ua` | 自定义 User-Agent |
 | `--sort` `--udp` `--tfo` `--scv` | 节点处理开关 |
 | `--dedup` | 去除重复节点 |
-| `--country` | 用 ipinfo.io 按国家分组（默认开启，`--country=false` 关闭） |
+| `--country` | 用 ipinfo.io 给节点名加上国家词（默认开启，`--country=false` 关闭） |
 | `--fdn` | 过滤 Clash.Meta 不支持的节点 |
 | `--list` | 仅输出节点列表 |
 | `--append-type` | 节点名前加 `[类型]` |

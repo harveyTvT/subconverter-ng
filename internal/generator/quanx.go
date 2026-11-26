@@ -50,7 +50,6 @@ func GenerateQuanX(ctx context.Context, nodes []*proxy.Proxy, cfg *extconfig.Con
 		return res, nil
 	}
 
-	cfg = prepareCountry(cfg, keepEmitted(nodes, emitted), opts, res)
 	groupNames := map[string]bool{}
 	for _, d := range cfg.ProxyGroups {
 		groupNames[d.Name] = true

@@ -784,12 +784,12 @@
         </div>
 
         <div class="field">
-          <label for="provider">Provider 模式 <span class="opt">可选 · 仅 target=clash：订阅变为 mihomo proxy-providers，客户端自行拉取与更新节点；emoji/改名/fdn/国家分组 不作用于 provider 载荷</span></label>
+          <label for="provider">Provider 模式 <span class="opt">可选 · 仅 target=clash：订阅变为 mihomo proxy-providers，客户端自行拉取与更新节点；emoji/改名/fdn/国家名 不作用于 provider 载荷</span></label>
           <div style="display:flex; gap:12px; align-items:center;">
             <label style="display:flex; gap:6px; align-items:center; margin:0;"><input type="checkbox" id="provider" style="width:auto;"> 启用 proxy-provider 输出</label>
             <label style="display:flex; gap:6px; align-items:center; margin:0;">Provider 更新间隔(秒) <input type="text" id="provider_interval" placeholder="86400" style="width:110px;"></label>
           </div>
-          <p class="hint" id="providerHint" hidden>provider 模式下节点由客户端直接向机场拉取：emoji、改名、fdn、去重、国家分组都不生效，且只有 mihomo（Clash.Meta）内核能读这份配置。</p>
+          <p class="hint" id="providerHint" hidden>provider 模式下节点由客户端直接向机场拉取：emoji、改名、fdn、去重、国家名都不生效，且只有 mihomo（Clash.Meta）内核能读这份配置。</p>
         </div>
 
         <div class="field">
@@ -814,7 +814,7 @@
             <label class="toggle"><input type="checkbox" id="append_type"><span>节点名加类型</span></label>
             <label class="toggle"><input type="checkbox" id="tailscale"><span>Tailscale 直连</span></label>
             <label class="toggle"><input type="checkbox" id="emoji" checked><span>允许 emoji</span></label>
-            <label class="toggle"><input type="checkbox" id="country" checked><span>按国家分组</span></label>
+            <label class="toggle"><input type="checkbox" id="country" checked><span>标注国家名</span></label>
           </div>
         </div>
 

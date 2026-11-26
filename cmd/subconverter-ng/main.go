@@ -206,7 +206,7 @@ func cmdConvert(args []string) {
 	list := fs.Bool("list", false, "output only the node list (no groups/rules)")
 	appendType := fs.Bool("append-type", false, "prepend [TYPE] to node names")
 	tailscale := fs.Bool("tailscale", false, "prepend Tailscale DIRECT rules (100.64.0.0/10, fd7a:115c:a1e0::/48)")
-	country := fs.Bool("country", true, "group nodes by country via ipinfo.io (set false to skip the lookup)")
+	country := fs.Bool("country", true, "add an ipinfo.io country word to each node name (set false to skip the lookup)")
 	ipinfoToken := fs.String("ipinfo-token", "", "ipinfo.io API token (default: SUBNG_IPINFO_TOKEN)")
 	insert := fs.String("insert", "", "insert_url: extra node source URL(s), '|'-separated, merged into the output")
 	insertPrepend := fs.Bool("insert-prepend", true, "place inserted nodes before subscription nodes")
@@ -327,8 +327,8 @@ func cmdConvert(args []string) {
 	if err != nil {
 		fatal("convert: %v", config.RedactError(err))
 	}
-	fmt.Fprintf(os.Stderr, "ok: %d nodes, %d unparsed lines, %d dup, %d deprecated, %d filtered (remarks), %d excluded by protocol, %d nodes unsupported by target, %d empty groups, %d rules dropped (unsupported type), %d country groups\n",
-		diag.NodeCount, len(diag.SkippedLines), diag.Duplicates, diag.Deprecated, diag.Filtered, diag.ExcludedProtocols, len(diag.SkippedNodes), len(diag.EmptyGroups), len(diag.SkippedRules), diag.CountryGroups)
+	fmt.Fprintf(os.Stderr, "ok: %d nodes, %d unparsed lines, %d dup, %d deprecated, %d filtered (remarks), %d excluded by protocol, %d nodes unsupported by target, %d empty groups, %d rules dropped (unsupported type)\n",
+		diag.NodeCount, len(diag.SkippedLines), diag.Duplicates, diag.Deprecated, diag.Filtered, diag.ExcludedProtocols, len(diag.SkippedNodes), len(diag.EmptyGroups), len(diag.SkippedRules))
 	for _, r := range diag.SkippedRules {
 		fmt.Fprintf(os.Stderr, "  dropped rule (unsupported type): %s\n", r)
 	}

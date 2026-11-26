@@ -24,7 +24,7 @@
 - ✅ **Zero-trust security defense**: Network-level SSRF defense with DNS rebinding protection (`allow_private_cidrs` can allow specific internal hosts). Mandatory credential redaction in logs and responses. Strict HTTP 424/422 responses on conversion failures to prevent client config poisoning, and the error body survives reverse proxies such as Cloudflare that replace 5xx pages.
 - ✅ **Concurrency resilience**: Cross-request SingleFlight deduplication prevents thundering herd loads on upstream servers and GitHub rate-limits. Memory cache with capacity bounds and eviction. Response stream limits (10MB max).
 - ✅ **Production observability**: Structured `log/slog` logging. Native health endpoints (`/healthz`, `/readyz`). Graceful shutdown via `SIGTERM`/`SIGINT`. Optional access token authentication (`api_access_token`).
-- ✅ **Node processing**: Dedup (`dedup`), unsupported cipher filtering (`fdn`), protocol prefixing (`append_type`), Tailscale rules (`tailscale`), regex `rename`, emoji additions/removals, and country groups from ipinfo.io (`country`).
+- ✅ **Node processing**: Dedup (`dedup`), unsupported cipher filtering (`fdn`), protocol prefixing (`append_type`), Tailscale rules (`tailscale`), regex `rename`, emoji additions/removals, and ipinfo.io country words on node names so ACL4SSR region groups match (`country`).
 - ✅ **Rulesets & external configs**: Parses subconverter INI external configs (`ruleset=` / `custom_proxy_group=` / `clash_rule_base`), compatible with ACL4SSR and `expand=false` rule-providers.
 - ✅ **Dual operation modes**: HTTP service daemon and one-shot offline CLI converter.
 - ✅ **Cross-platform router builds**: Pre-built binaries for Linux, macOS, Windows, and OpenWrt routers (MIPS, MIPSLE, ARMv7).
@@ -104,7 +104,7 @@ See [docs/url-params.md](docs/url-params.md) for full documentation. Common opti
 | `insert` | Merge server-configured `insert_url` nodes |
 | `sort` | Sort nodes alphabetically |
 | `dedup` | Remove duplicate nodes |
-| `country` | Group nodes by server country via ipinfo.io (on by default; `country=false` disables it) |
+| `country` | Add an ipinfo.io country word to each node name so ACL4SSR region groups match (on by default; `country=false` disables it; no extra proxy groups) |
 | `fdn` | Filter nodes unsupported by Clash.Meta |
 | `list` | Output node list only without groups or rules (**clash only**) |
 | `append_type` | Prepend `[TYPE]` to node names |
@@ -131,7 +131,7 @@ See [`config.example.yaml`](config.example.yaml) or configure via environment va
 - `SUBNG_FLARESOLVERR_URL`: FlareSolverr instance URL
 - `SUBNG_USER_AGENT`: Custom request User-Agent
 - `SUBNG_API_TOKEN`: API token authentication (`api_access_token`)
-- `SUBNG_GROUP_BY_COUNTRY`: group nodes by country via ipinfo.io (on by default)
+- `SUBNG_GROUP_BY_COUNTRY`: add an ipinfo.io country word to node names (on by default)
 - `SUBNG_IPINFO_TOKEN`: optional ipinfo.io token (unauthenticated quota when unset)
 
 ## Development

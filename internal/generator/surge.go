@@ -87,7 +87,6 @@ func generateSurgeFamily(ctx context.Context, flavor surgeFlavor, nodes []*proxy
 
 	// Proxy groups: reuse the shared resolver, then drop members that were not
 	// emitted as proxies (so a group never points at a missing node line).
-	cfg = prepareCountry(cfg, keepEmitted(nodes, emitted), opts, res)
 	groups, err := buildGroups(cfg.ProxyGroups, nodes, allNames, res)
 	if err != nil {
 		return nil, err
