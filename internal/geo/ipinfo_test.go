@@ -151,6 +151,41 @@ func TestAnnotate_BatchFallsBackToSingle(t *testing.T) {
 	}
 }
 
+func TestAnnotate_BatchTokenErrorFallsBackToSingle(t *testing.T) {
+	resetCache()
+	var single atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/batch" {
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{"error":"API token required"}`))
+			return
+		}
+		single.Add(1)
+		country := "US"
+		switch r.URL.Path {
+		case "/8.8.8.8/json":
+			country = "JP"
+		case "/1.1.1.1/json":
+			country = "KR"
+		}
+		_ = json.NewEncoder(w).Encode(map[string]string{"country": country})
+	}))
+	defer srv.Close()
+
+	nodes := []*proxy.Proxy{
+		proxy.New("ss", "us", "1.2.3.4", 1),
+		proxy.New("ss", "jp", "8.8.8.8", 1),
+		proxy.New("ss", "kr", "1.1.1.1", 1),
+	}
+	Annotate(context.Background(), nodes, Options{BaseURL: srv.URL, HTTPClient: srv.Client()})
+	if single.Load() != 3 {
+		t.Fatalf("single lookups = %d, want 3", single.Load())
+	}
+	if nodes[0].Country != "US" || nodes[1].Country != "JP" || nodes[2].Country != "KR" {
+		t.Errorf("countries = %q %q %q", nodes[0].Country, nodes[1].Country, nodes[2].Country)
+	}
+}
+
 func TestAnnotate_AuthFailureDoesNotFanOut(t *testing.T) {
 	resetCache()
 	var single atomic.Int32

@@ -419,8 +419,10 @@ func (c *lookupClient) batch(ctx context.Context, ips []string) (map[string]stri
 		}
 		var raw map[string]json.RawMessage
 		status, err := c.do(ctx, http.MethodPost, c.base+"/batch", body, &raw)
-		if err != nil || status != http.StatusOK {
+		if err != nil || status != http.StatusOK || !batchUsable(raw, chunk) {
 			// A bad token fails the same way one IP at a time. Don't multiply it.
+			// A 200 body of {"error":"API token required"} is not a result map;
+			// the per-IP endpoint still answers without a token.
 			if status == http.StatusUnauthorized || status == http.StatusForbidden {
 				return nil, false
 			}
@@ -505,6 +507,23 @@ func (c *lookupClient) do(ctx context.Context, method, rawURL string, body []byt
 		}
 	}
 	return resp.StatusCode, nil
+}
+
+// batchUsable reports whether raw is a map of the requested IPs.
+// ipinfo's unauthenticated /batch answers HTTP 200 with {"error":"..."}.
+func batchUsable(raw map[string]json.RawMessage, ips []string) bool {
+	if len(raw) == 0 {
+		return false
+	}
+	if _, ok := raw["error"]; ok {
+		for _, ip := range ips {
+			if _, found := raw[ip]; found {
+				return true
+			}
+		}
+		return false
+	}
+	return true
 }
 
 func countryFromRaw(raw json.RawMessage) string {

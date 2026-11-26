@@ -82,10 +82,10 @@ func TestRun_CountryGroupsFromIPInfo(t *testing.T) {
 	for _, g := range doc.ProxyGroups {
 		found[g.Name] = g.Proxies
 	}
-	if got := found["🇺🇸 美国"]; len(got) != 1 || got[0] != "alpha" {
+	if got := found["🇺🇸 美国"]; len(got) != 1 || got[0] != "美国 alpha" {
 		t.Errorf("US group = %v", got)
 	}
-	if got := found["🇯🇵 日本"]; len(got) != 1 || got[0] != "beta" {
+	if got := found["🇯🇵 日本"]; len(got) != 1 || got[0] != "日本 beta" {
 		t.Errorf("JP group = %v", got)
 	}
 	if len(doc.Rules) != 1 || doc.Rules[0] != "MATCH,🌍 国家选择" {

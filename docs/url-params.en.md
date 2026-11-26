@@ -233,6 +233,7 @@ insert:
 
     - `🌍 国家选择`: a `select` of the country groups below, plus `DIRECT`
     - one `url-test` per country (for example `🇺🇸 美国`, `🇯🇵 日本`) containing only that country's nodes
+    - the node name gains the word ACL4SSR's region groups match (`美国`, `日本`, `韩国`, `香港`, `台湾`, `新加坡`). A lowercase `us` / `jp` / `kr` inside a hostname does not match those rules; the word is what lets groups such as `🇺🇲 美国节点` receive the node. A name that already matches is left as it is.
     - private or loopback addresses go to `🏠 内网`; lookups that fail go to `🏳️ 未知`
 
     Country groups are placed before any `custom_proxy_group` entries, which are kept. When the external config has no rules, a `MATCH` rule to `🌍 国家选择` is appended. A failed or timed-out lookup does not fail the conversion.

@@ -11,6 +11,7 @@ import (
 
 	"github.com/Jungley8/subconverter-ng/internal/emoji"
 	"github.com/Jungley8/subconverter-ng/internal/extconfig"
+	"github.com/Jungley8/subconverter-ng/internal/geo"
 	"github.com/Jungley8/subconverter-ng/internal/matcher"
 	"github.com/Jungley8/subconverter-ng/internal/proxy"
 	"gopkg.in/yaml.v3"
@@ -616,6 +617,11 @@ func applyNodeOptions(nodes []*proxy.Proxy, opts Options) error {
 				return fmt.Errorf("%w: rename rule %q: %w", ErrConfigInvalid, rr.Pattern.Pattern(), err)
 			}
 			n.Rename(name)
+		}
+		// After rename, before emoji: the country word has to be in the name
+		// ACL4SSR's region regex sees, and emoji rules key off the same words.
+		if opts.GroupByCountry {
+			n.Rename(geo.StampName(n.Country, n.Name))
 		}
 		if opts.AddEmoji {
 			name, err := emoji.Add(n.Name, opts.EmojiRules)
