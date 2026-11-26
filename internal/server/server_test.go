@@ -37,7 +37,30 @@ func fakeAirport() *httptest.Server {
 func testConfig() *config.Config {
 	c := config.Default()
 	c.Fetch.AllowPrivateIPs = true
+	// Country lookup is on by default and would call ipinfo.io. Keep tests offline.
+	c.GroupByCountry = false
 	return c
+}
+
+func TestHandleSub_CountryFalseOverridesDefault(t *testing.T) {
+	air := fakeAirport()
+	defer air.Close()
+
+	// The server default looks countries up. An explicit country=false must
+	// skip ipinfo and must not invent country groups.
+	cfg := config.Default()
+	cfg.Fetch.AllowPrivateIPs = true
+	h := New(cfg).Handler()
+	target := "/sub?target=clash&country=false&url=" + url.QueryEscape(air.URL+"/sub.txt") +
+		"&config=" + url.QueryEscape(air.URL+"/config.init")
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, target, nil))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, body=%s", rec.Code, rec.Body.String())
+	}
+	if strings.Contains(rec.Body.String(), "国家选择") {
+		t.Fatal("country=false still added country groups")
+	}
 }
 
 func TestHandleSub_EndToEnd(t *testing.T) {

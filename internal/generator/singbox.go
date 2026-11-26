@@ -124,6 +124,7 @@ func GenerateSingbox(ctx context.Context, nodes []*proxy.Proxy, cfg *extconfig.C
 
 	// Group outbounds (selector / urltest). Names of all groups so member refs to
 	// other groups survive the emitted-filter.
+	cfg = prepareCountry(cfg, keepEmitted(nodes, emitted), opts, res)
 	groupNames := map[string]bool{}
 	for _, d := range cfg.ProxyGroups {
 		groupNames[d.Name] = true

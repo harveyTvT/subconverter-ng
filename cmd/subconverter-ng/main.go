@@ -26,6 +26,7 @@ import (
 	"github.com/Jungley8/subconverter-ng/internal/convert"
 	"github.com/Jungley8/subconverter-ng/internal/fetch"
 	"github.com/Jungley8/subconverter-ng/internal/generator"
+	"github.com/Jungley8/subconverter-ng/internal/geo"
 	"github.com/Jungley8/subconverter-ng/internal/server"
 )
 
@@ -205,6 +206,8 @@ func cmdConvert(args []string) {
 	list := fs.Bool("list", false, "output only the node list (no groups/rules)")
 	appendType := fs.Bool("append-type", false, "prepend [TYPE] to node names")
 	tailscale := fs.Bool("tailscale", false, "prepend Tailscale DIRECT rules (100.64.0.0/10, fd7a:115c:a1e0::/48)")
+	country := fs.Bool("country", true, "group nodes by country via ipinfo.io (set false to skip the lookup)")
+	ipinfoToken := fs.String("ipinfo-token", "", "ipinfo.io API token (default: SUBNG_IPINFO_TOKEN)")
 	insert := fs.String("insert", "", "insert_url: extra node source URL(s), '|'-separated, merged into the output")
 	insertPrepend := fs.Bool("insert-prepend", true, "place inserted nodes before subscription nodes")
 	includeRe := fs.String("include", "", "keep only nodes whose name matches this regex (overrides config include_remarks)")
@@ -297,6 +300,11 @@ func cmdConvert(args []string) {
 			ListOnly:         *list,
 			Tailscale:        *tailscale,
 			ExcludeProtocols: generator.ParseProtocols(excludeProtocols...),
+			GroupByCountry:   *country,
+		},
+		Geo: geo.Options{
+			Token: ipinfoTokenFrom(*ipinfoToken),
+			Proxy: *proxy,
 		},
 		Emoji:       triFromString(*emoji),
 		AddEmoji:    triFromString(*addEmoji),
@@ -319,8 +327,8 @@ func cmdConvert(args []string) {
 	if err != nil {
 		fatal("convert: %v", config.RedactError(err))
 	}
-	fmt.Fprintf(os.Stderr, "ok: %d nodes, %d unparsed lines, %d dup, %d deprecated, %d filtered (remarks), %d excluded by protocol, %d nodes unsupported by target, %d empty groups, %d rules dropped (unsupported type)\n",
-		diag.NodeCount, len(diag.SkippedLines), diag.Duplicates, diag.Deprecated, diag.Filtered, diag.ExcludedProtocols, len(diag.SkippedNodes), len(diag.EmptyGroups), len(diag.SkippedRules))
+	fmt.Fprintf(os.Stderr, "ok: %d nodes, %d unparsed lines, %d dup, %d deprecated, %d filtered (remarks), %d excluded by protocol, %d nodes unsupported by target, %d empty groups, %d rules dropped (unsupported type), %d country groups\n",
+		diag.NodeCount, len(diag.SkippedLines), diag.Duplicates, diag.Deprecated, diag.Filtered, diag.ExcludedProtocols, len(diag.SkippedNodes), len(diag.EmptyGroups), len(diag.SkippedRules), diag.CountryGroups)
 	for _, r := range diag.SkippedRules {
 		fmt.Fprintf(os.Stderr, "  dropped rule (unsupported type): %s\n", r)
 	}
@@ -338,6 +346,15 @@ func cmdConvert(args []string) {
 		fatal("write %s: %v", *out, err)
 	}
 	fmt.Fprintf(os.Stderr, "wrote %s\n", *out)
+}
+
+// ipinfoTokenFrom prefers the CLI flag and otherwise reads SUBNG_IPINFO_TOKEN.
+// The environment is not the flag default, so the token does not show up in -h.
+func ipinfoTokenFrom(flag string) string {
+	if v := strings.TrimSpace(flag); v != "" {
+		return v
+	}
+	return strings.TrimSpace(os.Getenv("SUBNG_IPINFO_TOKEN"))
 }
 
 // triFromString parses an optional bool flag into a tribool (nil when empty).

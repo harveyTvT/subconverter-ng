@@ -11,9 +11,12 @@ import (
 	"strings"
 	"sync"
 
+	"log/slog"
+
 	"github.com/Jungley8/subconverter-ng/internal/emoji"
 	"github.com/Jungley8/subconverter-ng/internal/extconfig"
 	"github.com/Jungley8/subconverter-ng/internal/generator"
+	"github.com/Jungley8/subconverter-ng/internal/geo"
 	"github.com/Jungley8/subconverter-ng/internal/matcher"
 	"github.com/Jungley8/subconverter-ng/internal/parser"
 	"github.com/Jungley8/subconverter-ng/internal/proxy"
@@ -115,6 +118,10 @@ type Request struct {
 	// matching original subconverter semantics. Use CompileRemarks to build them.
 	IncludeRemarks []*matcher.Matcher
 	ExcludeRemarks []*matcher.Matcher
+
+	// Geo is the ipinfo.io lookup used when Gen.GroupByCountry is set.
+	// The zero value queries https://ipinfo.io with no token.
+	Geo geo.Options
 }
 
 // CompileRemarks turns one include/exclude spec into a single compiled regex.
@@ -144,6 +151,7 @@ type Diagnostics struct {
 	Deprecated        int      // nodes removed by filter-deprecated (&fdn=true)
 	Filtered          int      // nodes removed by include/exclude remarks filters
 	ExcludedProtocols int      // nodes removed by protocol exclusion (&exclude_protocol=...)
+	CountryGroups     int      // per-country groups added from ipinfo.io lookups
 
 	// ContentType is the HTTP Content-Type the rendered output should be served
 	// with (varies by target: YAML for clash, JSON for sing-box, etc.).
@@ -187,6 +195,12 @@ func Run(ctx context.Context, f Fetcher, req Request) ([]byte, *Diagnostics, err
 	// url= entry becomes a proxy-provider; share-link entries are parsed and
 	// inlined as local nodes.
 	if req.Provider {
+		if req.Gen.GroupByCountry {
+			// Provider mode never parses the subscription, so the server cannot
+			// know which country those nodes are in.
+			slog.Info("country grouping skipped: provider mode does not see subscription nodes")
+			req.Gen.GroupByCountry = false
+		}
 		if name != "clash" {
 			return nil, nil, badRequest("provider mode is only available with target=clash (got %s)", describeTarget(name, ver))
 		}
@@ -277,6 +291,10 @@ func Run(ctx context.Context, f Fetcher, req Request) ([]byte, *Diagnostics, err
 		return nil, nil, fmt.Errorf("%w; %d lines skipped%s", ErrNoNodes, len(skipped), skippedHint(skipped))
 	}
 
+	if groupByCountry(name, req) {
+		geo.Annotate(ctx, nodes, req.Geo)
+	}
+
 	gen := buildGen(cfg, req, ver)
 
 	if req.Template != "" {
@@ -364,6 +382,7 @@ func diagnosticsFor(result *generator.Result, skipped []string, userinfo string)
 		Deprecated:           result.DeprecatedDropped,
 		Filtered:             result.Filtered,
 		ExcludedProtocols:    result.ExcludedProtocols,
+		CountryGroups:        result.CountryGroups,
 		ContentType:          result.ContentType,
 		SubscriptionUserinfo: userinfo,
 	}
@@ -423,6 +442,21 @@ func skippedHint(skipped []string) string {
 		return ": first skipped line: " + s
 	}
 	return ""
+}
+
+// groupByCountry reports whether this conversion should query ipinfo.io.
+// Provider mode clears the flag before render. list= and sing-box templates do
+// not emit these groups, and v2ray/ssd have no proxy groups to put them in.
+func groupByCountry(name string, req Request) bool {
+	if !req.Gen.GroupByCountry || req.Template != "" || req.Gen.ListOnly {
+		return false
+	}
+	switch name {
+	case TargetV2Ray, TargetSSD:
+		return false
+	default:
+		return true
+	}
 }
 
 // splitSource separates a subconverter tag:<name>,<link> source entry. A source

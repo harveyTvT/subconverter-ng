@@ -29,6 +29,11 @@ type Proxy struct {
 	Group   string
 	GroupID int
 
+	// Country is the ISO 3166-1 alpha-2 code from ipinfo.io when country
+	// grouping is on. "LAN" is a private address and "?" is an unknown public
+	// address. Empty means the node was not looked up.
+	Country string
+
 	// Clash is the rendered Clash.Meta proxy entry. It always contains at
 	// least name/type/server/port mirroring the fields above.
 	Clash map[string]any

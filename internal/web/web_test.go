@@ -52,7 +52,9 @@ func TestHandler_ServesIndex(t *testing.T) {
 		// Provider mode changes which node processing applies, so the switch
 		// must say what stops working before the user enables it.
 		"id=\"providerHint\"",
-		"emoji、改名、fdn、去重都不生效",
+		"emoji、改名、fdn、去重、国家分组都不生效",
+		"id=\"country\"",
+		"按国家分组",
 	} {
 		if !strings.Contains(body, expected) {
 			t.Errorf("expected body to contain %q", expected)

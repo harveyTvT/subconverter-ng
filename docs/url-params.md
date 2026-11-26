@@ -87,6 +87,7 @@ sing-box 协议能力表（best-effort，依据 sing-box 官方 release notes）
 | `insert` | 是否合并服务端配置的 `insert_url` 节点；覆盖配置默认值（见下方说明） | :material-check: |
 | `sort` | 按节点名排序 | :material-check: |
 | `dedup` | 去除重复节点：连接字段（类型/地址/端口/凭据/传输）完全相同的节点只保留第一个 | :material-check: |
+| `country` | 用 ipinfo.io 查询每个节点服务器的国家，并按国家分组（默认开，见下；别名 `group_by_country`） | :material-check: |
 | `append_type` | 节点名前加 `[类型]`（如 `[SS] 香港 01`） | :material-check: |
 | `tailscale` | 在规则最前置入 Tailscale 直连规则（`100.64.0.0/10` 与 `fd7a:115c:a1e0::/48` 直连且 `no-resolve`） | :material-check: |
 | `exclude_protocol` | 手动排除指定协议节点（多个用逗号或竖线分隔，如 `hy2,tuic`；别名 `exclude_protocols`、`exclude_types`、`filter_type`） | :material-check: |
@@ -128,7 +129,7 @@ sing-box 协议能力表（best-effort，依据 sing-box 官方 release notes）
 - 每个 http(s) 的 `url=` 条目 → 一个 `sub-N` provider；`ss://` 等分享链接条目仍被解析为本地内联节点
 - `&ua=` → provider 的 `header.User-Agent`；`&include=` / `&exclude=` → `filter` / `exclude-filter`（对客户端新拉取的节点持续生效）；`&udp` / `&scv` → `override`
 - 分组：INI `custom_proxy_group` 的 `[]字面量` 保持 `proxies:` 成员；**正则选择器映射为组级 `filter` + `use:`**（mihomo 原生能力，region 分组照常工作）；无外部配置时生成「🚀 节点选择 / ♻️ 自动选择」最小分组
-- **不适用**：emoji、rename、fdn、dedup 等服务端节点处理不作用于 provider 载荷（客户端看到机场原始节点）；协议版本门控同理
+- **不适用**：emoji、rename、fdn、dedup、国家分组等服务端节点处理不作用于 provider 载荷（客户端看到机场原始节点）；协议版本门控同理
 - 与 `template=` 或非 clash 的显式 `target=` 同用会返回 400
 
 #### 什么时候用 provider 模式
@@ -222,6 +223,19 @@ insert:
     `emoji=<正则>,<emoji>` 行；未配置时使用内置默认规则集（移植自 subconverter，95 条，已适配 Go RE2）。
     优先级：`emoji` 快捷参数 > `add_emoji`/`remove_emoji` > 外部配置 > 默认（均为 `true`）。
     想**完全保留原始名字**：`add_emoji=false&remove_emoji=false`。
+
+!!! note "按国家分组（`country`）"
+    转换器把每个节点的 `server` 解析成公网 IP，向 [ipinfo.io](https://ipinfo.io) 查询国家，再生成分组：
+
+    - `🌍 国家选择`：`select`，成员是下面的国家组，外加 `DIRECT`
+    - 每个国家一个 `url-test`（如 `🇺🇸 美国`、`🇯🇵 日本`），只含该国节点
+    - 内网或回环地址进 `🏠 内网`；查不到国家的进 `🏳️ 未知`
+
+    国家组排在外部配置原有分组之前，原有 `custom_proxy_group` 保留。外部配置没有规则时，追加一条 `MATCH` 到 `🌍 国家选择`。查询失败或超时不会让转换失败，这些节点归入 `🏳️ 未知`。
+
+    只把公网 IP 发给 ipinfo.io，主机名在本地解析。可选 token 用服务端 `ipinfo_token` 或 `SUBNG_IPINFO_TOKEN`（请求头 `Authorization: Bearer`，不写进 URL）。无 token 时走未登录配额。结果按 IP 缓存 24 小时。
+
+    默认开启。`country=false` 或配置 `group_by_country: false` 关闭。`provider` 模式、`list=true`、`template=`、以及 `v2ray` / `ssd` 不生成这些分组（provider 模式下转换器看不到订阅节点）。
 
 !!! note "布尔参数取值"
     `true / 1 / yes / on` 为真，`false / 0 / no / off` 为假，其余按默认值处理。

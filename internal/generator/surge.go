@@ -87,13 +87,18 @@ func generateSurgeFamily(ctx context.Context, flavor surgeFlavor, nodes []*proxy
 
 	// Proxy groups: reuse the shared resolver, then drop members that were not
 	// emitted as proxies (so a group never points at a missing node line).
+	cfg = prepareCountry(cfg, keepEmitted(nodes, emitted), opts, res)
 	groups, err := buildGroups(cfg.ProxyGroups, nodes, allNames, res)
 	if err != nil {
 		return nil, err
 	}
+	knownGroups := make(map[string]bool, len(groups))
+	for _, g := range groups {
+		knownGroups[g.Name] = true
+	}
 	b.WriteString("\n[Proxy Group]\n")
 	for _, g := range groups {
-		b.WriteString(formatSurgeGroup(g, emitted))
+		b.WriteString(formatSurgeGroup(g, emitted, knownGroups))
 		b.WriteByte('\n')
 	}
 
@@ -118,7 +123,7 @@ func generateSurgeFamily(ctx context.Context, flavor surgeFlavor, nodes []*proxy
 // formatSurgeGroup renders one proxy group line. Members not present in emitted
 // (skipped nodes) are filtered out; if that empties the group it falls back to
 // DIRECT so the config still loads.
-func formatSurgeGroup(g groupOut, emitted map[string]bool) string {
+func formatSurgeGroup(g groupOut, emitted, groupNames map[string]bool) string {
 	typ := g.Type
 	switch typ {
 	case "select", "url-test", "fallback", "load-balance":
@@ -128,8 +133,9 @@ func formatSurgeGroup(g groupOut, emitted map[string]bool) string {
 	}
 	members := make([]string, 0, len(g.Proxies))
 	for _, m := range g.Proxies {
-		// Keep builtins/group refs; drop references to nodes we didn't emit.
-		if m == "DIRECT" || m == "REJECT" || !isNodeName(m) || emitted[m] {
+		// Keep builtins and references to other groups. Drop a member that names
+		// a node this flavor did not emit.
+		if m == "DIRECT" || m == "REJECT" || m == "REJECT-DROP" || groupNames[m] || emitted[m] {
 			members = append(members, m)
 		}
 	}
@@ -150,10 +156,6 @@ func formatSurgeGroup(g groupOut, emitted map[string]bool) string {
 	}
 	return g.Name + " = " + strings.Join(parts, ", ")
 }
-
-// isNodeName reports whether m looks like a node/group name rather than a Surge
-// builtin policy. Used only to decide whether the emitted-filter applies.
-func isNodeName(m string) bool { return m != "DIRECT" && m != "REJECT" && m != "REJECT-DROP" }
 
 // surgeSupportedRuleTypes is the set of rule matchers the surge family accepts.
 var surgeSupportedRuleTypes = map[string]string{

@@ -88,6 +88,7 @@ The declared version also selects the sing-box config schema (from the official 
 | `template` | Render a **full config** into a remote sing-box JSON template. The value is an http(s) URL; nodes and `NotesName` groups are injected. Pins target to `singbox` (extension parameter) | :material-check: |
 | `sort` | Sort by node name | :material-check: |
 | `dedup` | Remove duplicate nodes: nodes with identical connection fields (type/address/port/credentials/transport) keep only the first | :material-check: |
+| `country` | Look up each node's server country on ipinfo.io and group by country (on by default; alias `group_by_country`) | :material-check: |
 | `append_type` | Prefix node names with `[type]` (e.g. `[SS] HK 01`) | :material-check: |
 | `tailscale` | Prepend Tailscale DIRECT rules (`100.64.0.0/10` and `fd7a:115c:a1e0::/48` with `no-resolve`) to the very beginning of the rules list | :material-check: |
 | `exclude_protocol` | Exclude nodes by protocol or type (e.g. `hy2,tuic`; aliases: `exclude_protocols`, `exclude_types`, `filter_type`) | :material-check: |
@@ -127,7 +128,7 @@ Same idea as the original subconverter `clash.proxy-provider` template. The conv
 - Each http(s) `url=` entry becomes one `sub-N` provider. Share-link entries such as `ss://` are still parsed and inlined locally.
 - `&ua=` sets the provider `header.User-Agent`. `&include=` / `&exclude=` become `filter` / `exclude-filter` and keep applying to nodes the client fetches later. `&udp=` / `&scv=` become `override`.
 - Groups: `[]literal` selectors in the INI `custom_proxy_group` stay as `proxies:` members. Regex selectors become a group-level `filter` plus `use:` (native mihomo behavior, so region groups keep working). With no external config, a minimal "Rocket selector / auto-select" pair is generated.
-- Not applied: emoji, rename, fdn, dedup, and protocol version gating do not touch provider payloads. The client sees the provider's raw nodes.
+- Not applied: emoji, rename, fdn, dedup, country grouping, and protocol version gating do not touch provider payloads. The client sees the provider's raw nodes.
 - Combining this with `template=` or an explicit non-clash `target=` returns 400.
 
 #### Which mode to use
@@ -226,6 +227,19 @@ insert:
     is used (ported from subconverter, 95 rules, adapted to Go RE2).
     Priority: the `emoji` shortcut > `add_emoji`/`remove_emoji` > external config > default (all `true`).
     To **keep the original names entirely**: `add_emoji=false&remove_emoji=false`.
+
+!!! note "Group by country (`country`)"
+    The converter resolves each node's `server` to a public IP, asks [ipinfo.io](https://ipinfo.io) which country it is in, and adds groups:
+
+    - `🌍 国家选择`: a `select` of the country groups below, plus `DIRECT`
+    - one `url-test` per country (for example `🇺🇸 美国`, `🇯🇵 日本`) containing only that country's nodes
+    - private or loopback addresses go to `🏠 内网`; lookups that fail go to `🏳️ 未知`
+
+    Country groups are placed before any `custom_proxy_group` entries, which are kept. When the external config has no rules, a `MATCH` rule to `🌍 国家选择` is appended. A failed or timed-out lookup does not fail the conversion.
+
+    Only public IPs are sent to ipinfo.io; hostnames are resolved locally. An optional token comes from `ipinfo_token` or `SUBNG_IPINFO_TOKEN` and is sent as `Authorization: Bearer`, not in the URL. With no token the unauthenticated quota applies. Results are cached per IP for 24 hours.
+
+    This is on by default. Turn it off with `country=false` or `group_by_country: false`. It does not run for `provider` mode, `list=true`, `template=`, or the `v2ray` / `ssd` targets (provider mode never sees the subscription nodes).
 
 !!! note "Boolean parameter values"
     `true / 1 / yes / on` are truthy, `false / 0 / no / off` are falsy; anything else falls back to the default.

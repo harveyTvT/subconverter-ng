@@ -70,6 +70,14 @@ type Config struct {
 	// An explicit &config= param always wins. When set but the fetch fails,
 	// the request fails instead of silently falling back to an empty config.
 	DefaultConfigURL string `yaml:"default_config_url"`
+
+	// GroupByCountry looks up each node's server on ipinfo.io and adds one
+	// proxy group per country. &country= overrides it per request.
+	GroupByCountry bool `yaml:"group_by_country"`
+
+	// IPInfoToken is an optional ipinfo.io API token. Empty uses the
+	// unauthenticated quota. The token is sent as a bearer header, never logged.
+	IPInfoToken string `yaml:"ipinfo_token"`
 }
 
 // Default returns a config with sane defaults applied.
@@ -88,6 +96,9 @@ func Default() *Config {
 			Prepend: true,
 			Enabled: true,
 		},
+		// Country groups are on unless a config file or &country=false turns
+		// them off. Lookups that fail still produce a config.
+		GroupByCountry: true,
 	}
 }
 
@@ -292,6 +303,14 @@ func applyEnv(cfg *Config) {
 	}
 	if v := strings.TrimSpace(os.Getenv("SUBNG_DEFAULT_CONFIG_URL")); v != "" {
 		cfg.DefaultConfigURL = v
+	}
+	if v := os.Getenv("SUBNG_GROUP_BY_COUNTRY"); v != "" {
+		if b, err := parseBool(v); err == nil {
+			cfg.GroupByCountry = b
+		}
+	}
+	if v := strings.TrimSpace(os.Getenv("SUBNG_IPINFO_TOKEN")); v != "" {
+		cfg.IPInfoToken = v
 	}
 }
 

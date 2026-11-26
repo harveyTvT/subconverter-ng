@@ -18,6 +18,9 @@ func TestDefault(t *testing.T) {
 	if c.DefaultConfigURL != "" {
 		t.Errorf("default config URL should be empty by default, got %q", c.DefaultConfigURL)
 	}
+	if !c.GroupByCountry {
+		t.Error("country grouping should be on by default")
+	}
 }
 
 func TestInsertDefaultsAndEnv(t *testing.T) {
@@ -74,6 +77,21 @@ func TestDefaultConfigURLFromFileAndEnv(t *testing.T) {
 	}
 	if c.DefaultConfigURL != "https://example.com/config.init" {
 		t.Errorf("blank env wiped file value: %q", c.DefaultConfigURL)
+	}
+}
+
+func TestGroupByCountryEnv(t *testing.T) {
+	t.Setenv("SUBNG_GROUP_BY_COUNTRY", "false")
+	t.Setenv("SUBNG_IPINFO_TOKEN", "tok-1")
+	c, err := Load("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.GroupByCountry {
+		t.Error("SUBNG_GROUP_BY_COUNTRY=false did not disable country grouping")
+	}
+	if c.IPInfoToken != "tok-1" {
+		t.Errorf("ipinfo token = %q", c.IPInfoToken)
 	}
 }
 

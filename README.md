@@ -24,7 +24,7 @@
 - ✅ **安全与纵深防御**：物理连接层防御 SSRF 与 DNS Rebinding（可选 `allow_private_cidrs` 精确放行自有内网）；日志与响应中机场 Token 强制脱敏（Token Redaction）；转换失败严格返回 HTTP 424/422，杜绝返回 200 导致客户端有效配置被覆写（防订阅投毒），且错误正文不会被 Cloudflare 等反向代理的 5xx 页面遮挡。
 - ✅ **并发与抗压韧性**：跨请求 SingleFlight 并发折叠，避免高频请求击垮上游机场或触发 GitHub API 限流；带容量上限的内存缓存；响应体流控保护（10MB 防 OOM）。
 - ✅ **生产级可观测性**：`log/slog` 结构化日志；健康探针（`/healthz`、`/readyz`）；支持 `SIGTERM`/`SIGINT` 优雅停机；可选 API Token 准入保护（`api_access_token`）。
-- ✅ **节点处理**：去重（`dedup`）、过滤不支持节点（`fdn`）、追加协议类型（`append_type`）、Tailscale 直连规则（`tailscale`）、`rename` 正则重命名、emoji 增删（对齐 subconverter）。
+- ✅ **节点处理**：去重（`dedup`）、过滤不支持节点（`fdn`）、追加协议类型（`append_type`）、Tailscale 直连规则（`tailscale`）、`rename` 正则重命名、emoji 增删（对齐 subconverter）、按 ipinfo.io 国家分组（`country`）。
 - ✅ **规则集与外部配置**：解析 subconverter INI 外部配置（`ruleset=` / `custom_proxy_group=` / `exclude_remarks` / `clash_rule_base`），兼容 ACL4SSR 规则与 rule-providers 模式（`expand=false`）。
 - ✅ **两种工作形态**：HTTP 服务守护进程 + CLI 单次离线转换，单静态二进制。
 - ✅ **软路由多架构支持**：提供 Linux、macOS、Windows 以及 OpenWrt 路由器（MIPS / MIPSLE / ARMv7）预编译包。
@@ -104,6 +104,7 @@ docker compose up -d
 | `insert` | 是否合并服务端 `insert_url` 节点（覆盖配置默认） |
 | `sort` | 按节点名排序 |
 | `dedup` | 去除重复节点 |
+| `country` | 用 ipinfo.io 按节点服务器所在国家分组（默认开启，`country=false` 关闭） |
 | `fdn` | 过滤 Clash.Meta 不支持的节点（如废弃加密的 SS） |
 | `list` | 仅输出节点列表（无分组 / 规则，**仅 clash**） |
 | `append_type` | 节点名前追加 `[类型]` 前缀 |
@@ -131,6 +132,8 @@ docker compose up -d
 - `SUBNG_FLARESOLVERR_URL`：FlareSolverr 服务地址
 - `SUBNG_USER_AGENT`：自定义网络请求 User-Agent
 - `SUBNG_API_TOKEN`：API 访问控制凭证（`api_access_token`）
+- `SUBNG_GROUP_BY_COUNTRY`：是否按 ipinfo.io 国家分组（默认开启）
+- `SUBNG_IPINFO_TOKEN`：ipinfo.io token（可选，未设置时走未登录配额）
 
 ## 开发与编译
 

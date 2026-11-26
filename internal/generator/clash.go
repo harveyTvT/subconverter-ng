@@ -112,6 +112,12 @@ type Options struct {
 	// ExcludeProtocols drops nodes matching any of these protocol names or
 	// aliases (e.g. "hysteria2", "tuic", "vless"). Maps to &exclude_protocol=...
 	ExcludeProtocols []string
+
+	// GroupByCountry builds one url-test group per country from Proxy.Country
+	// (filled by ipinfo.io before rendering) plus a "🌍 国家选择" selector.
+	// Maps to &country=true. Provider mode, list mode, and targets without
+	// proxy groups ignore it.
+	GroupByCountry bool
 }
 
 // RenameRule is a compiled rename= entry: a regex pattern and its replacement.
@@ -189,6 +195,7 @@ type Result struct {
 	DeprecatedDropped int      // nodes removed by filter-deprecated (fdn)
 	Filtered          int      // nodes removed by include/exclude remarks filters
 	ExcludedProtocols int      // nodes removed by exclude_protocol
+	CountryGroups     int      // per-country groups added by GroupByCountry (not counting the selector)
 }
 
 // Content types per target family.
@@ -241,6 +248,7 @@ func GenerateClash(ctx context.Context, nodes []*proxy.Proxy, cfg *extconfig.Con
 		return res, nil
 	}
 
+	cfg = prepareCountry(cfg, emittedNodes, opts, res)
 	groups, err := buildGroups(cfg.ProxyGroups, emittedNodes, names, res)
 	if err != nil {
 		return nil, err

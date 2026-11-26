@@ -21,6 +21,7 @@ import (
 	"github.com/Jungley8/subconverter-ng/internal/convert"
 	"github.com/Jungley8/subconverter-ng/internal/fetch"
 	"github.com/Jungley8/subconverter-ng/internal/generator"
+	"github.com/Jungley8/subconverter-ng/internal/geo"
 	"github.com/Jungley8/subconverter-ng/internal/ratelimit"
 	"github.com/Jungley8/subconverter-ng/internal/web"
 	"golang.org/x/sync/singleflight"
@@ -378,6 +379,11 @@ func (s *Server) handleSub(w http.ResponseWriter, r *http.Request) {
 			ListOnly:         boolParam(q.Get("list"), false),
 			Tailscale:        boolParam(q.Get("tailscale"), false),
 			ExcludeProtocols: parseProtocolParams(q),
+			GroupByCountry:   boolParam(firstNonEmpty(q.Get("country"), q.Get("group_by_country")), s.cfg.GroupByCountry),
+		},
+		Geo: geo.Options{
+			Token: s.cfg.IPInfoToken,
+			Proxy: firstNonEmpty(userProxy, s.cfg.Fetch.Proxy),
 		},
 		// Emoji tribools (nil when the param is absent) resolved in convert.
 		Emoji:       boolTri(q.Get("emoji")),
@@ -418,6 +424,7 @@ func (s *Server) handleSub(w http.ResponseWriter, r *http.Request) {
 		"unsupported_nodes", len(diag.SkippedNodes),
 		"empty_groups", len(diag.EmptyGroups),
 		"dropped_rules", len(diag.SkippedRules),
+		"country_groups", diag.CountryGroups,
 	)
 	if len(diag.SkippedRules) > 0 {
 		slog.Info("dropped rules (unsupported type)", "rules", strings.Join(diag.SkippedRules, ", "))
@@ -479,6 +486,7 @@ type checkReport struct {
 	Deprecated           int      `json:"deprecated"`
 	FilteredRemarks      int      `json:"filtered_remarks"`
 	ExcludedProtocols    int      `json:"excluded_protocols"`
+	CountryGroups        int      `json:"country_groups"`
 	SubscriptionUserinfo string   `json:"subscription_userinfo,omitempty"`
 }
 
@@ -508,6 +516,7 @@ func writeCheckReport(w http.ResponseWriter, diag *convert.Diagnostics, display 
 		Deprecated:           diag.Deprecated,
 		FilteredRemarks:      diag.Filtered,
 		ExcludedProtocols:    diag.ExcludedProtocols,
+		CountryGroups:        diag.CountryGroups,
 		SubscriptionUserinfo: diag.SubscriptionUserinfo,
 	}
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")

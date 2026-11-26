@@ -17,6 +17,9 @@ services:
       - SUBNG_FLARESOLVERR_URL=http://flaresolverr:8191/v1
       # Override the default clash.meta User-Agent if your panel needs another.
       - SUBNG_USER_AGENT=${SUBNG_USER_AGENT:-}
+      # Optional ipinfo.io token for country grouping. Empty uses the
+      # unauthenticated quota. Set SUBNG_GROUP_BY_COUNTRY=false to disable.
+      - SUBNG_IPINFO_TOKEN=${SUBNG_IPINFO_TOKEN:-}
       # Default external INI config (groups/rules) used when /sub omits &config=.
       # An explicit &config= param always wins. Example:
       # - SUBNG_DEFAULT_CONFIG_URL=https://raw.githubusercontent.com/you/clash-rule/main/config.init

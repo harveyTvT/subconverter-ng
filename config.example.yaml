@@ -6,7 +6,8 @@
 #   SUBNG_ALLOW_PRIVATE_CIDRS,
 #   SUBNG_RATELIMIT_ENABLED, SUBNG_RATELIMIT_RPM, SUBNG_RATELIMIT_BURST,
 #   SUBNG_TRUSTED_PROXIES (comma-separated), SUBNG_INSERT_URLS (comma-separated),
-#   SUBNG_INSERT_PREPEND, SUBNG_INSERT_ENABLED, SUBNG_DEFAULT_CONFIG_URL
+#   SUBNG_INSERT_PREPEND, SUBNG_INSERT_ENABLED, SUBNG_DEFAULT_CONFIG_URL,
+#   SUBNG_GROUP_BY_COUNTRY, SUBNG_IPINFO_TOKEN
 
 listen: ":25500"
 
@@ -87,6 +88,17 @@ ratelimit:
   #  - "172.16.0.0/12"
   #  - "192.168.0.0/16"
   #  - "::1/128"
+
+# Look up each node's server address on ipinfo.io and add one proxy group per
+# country (plus a "🌍 国家选择" selector). On by default. &country=false disables
+# it for one request. Only public IPs are sent; private addresses are grouped
+# as 内网 without a lookup. A failed lookup does not fail the conversion.
+# provider mode, list=true, template=, and the v2ray/ssd targets skip this.
+group_by_country: true
+
+# Optional ipinfo.io token. Empty uses the unauthenticated quota. Sent as
+# Authorization: Bearer, never logged and never placed in a URL.
+# ipinfo_token: ""
 
 # insert_url: extra node sources merged into every conversion (subconverter's
 # insert_url). Useful for pinning your own relay/landing nodes ahead of the
